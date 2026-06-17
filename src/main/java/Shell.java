@@ -367,9 +367,12 @@ private List<String> parseArguments(String line) {
 
     String command = args.get(0);
 
-    if (command.equals("echo")) {
-        return String.join(" ", args.subList(1, args.size()));
-    }
+if (command.equals("echo")) {
+    return String.join(
+            " ",
+            args.subList(1, args.size())
+    );
+}
 
     if (command.equals("type")) {
 
@@ -617,79 +620,41 @@ if (errorRedirectIndex != -1) {
 private void runPipeline(String line)
         throws IOException, InterruptedException {
 
-    String[] parts = line.split("\\|", 2);
+    String[] parts = line.split("\\|");
 
-    List<String> left =
-            parseArguments(parts[0].trim());
+    List<ProcessBuilder> builders =
+            new ArrayList<>();
 
-    List<String> right =
-            parseArguments(parts[1].trim());
+    for (String part : parts) {
 
-    boolean leftBuiltin =
-        BUILTINS.contains(left.get(0));
+        List<String> cmd =
+                parseArguments(part.trim());
 
-boolean rightBuiltin =
-        BUILTINS.contains(right.get(0));
+        if (BUILTINS.contains(cmd.get(0))) {
 
-        if (leftBuiltin && rightBuiltin) {
+            String output =
+                    runBuiltinForPipeline(cmd);
 
-    System.out.println(
-            runBuiltinForPipeline(right)
-    );
+            cmd = List.of(
+                    "echo",
+                    output
+            );
+        }
 
-    return;
-}
+        ProcessBuilder pb =
+                new ProcessBuilder(cmd);
 
-if (leftBuiltin) {
+        pb.directory(currentDirectory.toFile());
 
-    String output =
-            runBuiltinForPipeline(left);
+        pb.redirectError(
+                ProcessBuilder.Redirect.INHERIT
+        );
 
-    ProcessBuilder pb =
-            new ProcessBuilder(right);
-
-    pb.directory(currentDirectory.toFile());
-
-    Process p = pb.start();
-
-p.getOutputStream().write(
-        (output + System.lineSeparator()).getBytes()
-);
-
-    p.getOutputStream().close();
-
-    p.getInputStream().transferTo(System.out);
-
-    p.waitFor();
-
-    return;
-}
-
-if (rightBuiltin) {
-
-    System.out.println(
-            runBuiltinForPipeline(right)
-    );
-
-    return;
-}
-
-    ProcessBuilder pb1 =
-            new ProcessBuilder(left);
-
-    ProcessBuilder pb2 =
-            new ProcessBuilder(right);
-
-    pb1.directory(currentDirectory.toFile());
-    pb2.directory(currentDirectory.toFile());
-
-    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
-    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+        builders.add(pb);
+    }
 
     List<Process> processes =
-            ProcessBuilder.startPipeline(
-                    List.of(pb1, pb2)
-            );
+            ProcessBuilder.startPipeline(builders);
 
     Process last =
             processes.get(processes.size() - 1);
