@@ -366,6 +366,8 @@ private List<String> parseArguments(String line) {
 
     builder.directory(currentDirectory.toFile());
 
+    builder.inheritIO();
+
     Process process = builder.start();
 
     System.out.println(
