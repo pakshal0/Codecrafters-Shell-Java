@@ -24,12 +24,19 @@ public class Shell {
 
         List<String> args = parseArguments(line);
 
-        int redirectIndex = -1;
+       int redirectIndex = -1;
+       int errorRedirectIndex = -1;
 
-        for (int i = 0; i < args.size(); i++) {
-        if (args.get(i).equals(">") || args.get(i).equals("1>")) {
+       for (int i = 0; i < args.size(); i++) {
+
+        if (args.get(i).equals(">") ||
+        args.get(i).equals("1>")) {
+
         redirectIndex = i;
-        break;
+    }
+
+    if (args.get(i).equals("2>")) {
+        errorRedirectIndex = i;
     }
 }
 
@@ -52,22 +59,36 @@ public class Shell {
             }
 
             case "echo" -> {
-          String output = String.join(
-            " ",
-            args.subList(
-                    1,
-                    redirectIndex == -1 ? args.size() : redirectIndex
-            )
-    );
+int endIndex = args.size();
 
-             if (redirectIndex != -1) {
-             Files.writeString(
-                Paths.get(args.get(redirectIndex + 1)),
-                output + System.lineSeparator()
-        );
-    } else {
-        System.out.println(output);
-    }
+if (redirectIndex != -1) {
+    endIndex = Math.min(endIndex, redirectIndex);
+}
+
+if (errorRedirectIndex != -1) {
+    endIndex = Math.min(endIndex, errorRedirectIndex);
+}
+
+String output = String.join(
+        " ",
+        args.subList(1, endIndex)
+);
+
+if (errorRedirectIndex != -1) {
+    Files.writeString(
+            Paths.get(args.get(errorRedirectIndex + 1)),
+            ""
+    );
+}
+
+if (redirectIndex != -1) {
+    Files.writeString(
+            Paths.get(args.get(redirectIndex + 1)),
+            output + System.lineSeparator()
+    );
+} else {
+    System.out.println(output);
+}
 }
 
             case "type" -> {
@@ -116,7 +137,7 @@ public class Shell {
 
             default -> {
                 if (resolveCommand(command).isPresent()) {
-                    runExternal(args, redirectIndex);
+                    runExternal(args,redirectIndex,errorRedirectIndex);
                 } else {
                     System.out.println(command + ": command not found");
                 }
@@ -268,35 +289,49 @@ private List<String> parseArguments(String line) {
                 .findFirst();
     }
 
-    private void runExternal(
+private void runExternal(
         List<String> args,
-        int redirectIndex
+        int redirectIndex,
+        int errorRedirectIndex
 ) throws IOException, InterruptedException {
 
-    List<String> commandArgs =
-            redirectIndex == -1
-                    ? args
-                    : args.subList(0, redirectIndex);
+int cutIndex = args.size();
+
+if (redirectIndex != -1) {
+    cutIndex = Math.min(cutIndex, redirectIndex);
+}
+
+if (errorRedirectIndex != -1) {
+    cutIndex = Math.min(cutIndex, errorRedirectIndex);
+}
+
+List<String> commandArgs =
+        args.subList(0, cutIndex);
 
     ProcessBuilder builder =
             new ProcessBuilder(commandArgs);
 
     builder.directory(currentDirectory.toFile());
 
-    if (redirectIndex != -1) {
+if (redirectIndex != -1) {
+    builder.redirectOutput(
+            new File(args.get(redirectIndex + 1))
+    );
+} else {
+    builder.redirectOutput(
+            ProcessBuilder.Redirect.INHERIT
+    );
+}
 
-        builder.redirectOutput(
-                new File(args.get(redirectIndex + 1))
-        );
-
-        builder.redirectError(
-                ProcessBuilder.Redirect.INHERIT
-        );
-
-    } else {
-        builder.inheritIO();
-    }
-
+if (errorRedirectIndex != -1) {
+    builder.redirectError(
+            new File(args.get(errorRedirectIndex + 1))
+    );
+} else {
+    builder.redirectError(
+            ProcessBuilder.Redirect.INHERIT
+    );
+}
     Process process = builder.start();
     process.waitFor();
 }
