@@ -60,8 +60,7 @@ public class Shell {
             }
         }
     }
-
-   private List<String> parseArguments(String line) {
+private List<String> parseArguments(String line) {
     List<String> args = new ArrayList<>();
 
     StringBuilder current = new StringBuilder();
@@ -82,7 +81,22 @@ public class Shell {
             continue;
         }
 
-        // NEW: backslash outside quotes
+        if (c == '\\' && inDoubleQuotes) {
+            if (i + 1 < line.length()) {
+                char next = line.charAt(i + 1);
+
+                if (next == '"' || next == '\\') {
+                    current.append(next);
+                    i++;
+                    continue;
+                } else {
+                    current.append('\\');
+                    continue;
+                }
+            }
+        }
+
+        
         if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
             if (i + 1 < line.length()) {
                 current.append(line.charAt(i + 1));
