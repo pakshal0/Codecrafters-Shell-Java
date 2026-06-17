@@ -11,12 +11,26 @@ import java.util.Set;
 
 public class Shell {
 
+    private static class Job {
+    int jobId;
+    Process process;
+    String command;
+
+    Job(int jobId, Process process, String command) {
+        this.jobId = jobId;
+        this.process = process;
+        this.command = command;
+    }
+}
+
 private static final Set<String> BUILTINS =
         Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
     private Path currentDirectory = Paths.get("").toAbsolutePath();
 
     private int nextJobId = 1;
+
+    private final List<Job> jobs = new ArrayList<>();
 
     public void run(String line) throws IOException, InterruptedException {
 
@@ -186,7 +200,20 @@ if (appendOutput) {
 
             case "cd" -> handleCd(args);
 
-            case "jobs" -> {
+case "jobs" -> {
+
+    for (Job job : jobs) {
+
+        if (job.process.isAlive()) {
+
+            System.out.printf(
+                    "[%d]+  %-24s%s%n",
+                    job.jobId,
+                    "Running",
+                    job.command
+            );
+        }
+    }
 }
 
 default -> {
@@ -358,17 +385,27 @@ private List<String> parseArguments(String line) {
                 .findFirst();
     }
 
-    private void runBackground(List<String> args)
+private void runBackground(List<String> args)
         throws IOException {
 
     ProcessBuilder builder =
             new ProcessBuilder(args);
 
     builder.directory(currentDirectory.toFile());
-
     builder.inheritIO();
 
     Process process = builder.start();
+
+    String commandLine =
+            String.join(" ", args) + " &";
+
+    jobs.add(
+            new Job(
+                    nextJobId,
+                    process,
+                    commandLine
+            )
+    );
 
     System.out.println(
             "[" + nextJobId + "] " +
@@ -377,7 +414,6 @@ private List<String> parseArguments(String line) {
 
     nextJobId++;
 }
-
 
 
 private void runExternal(
