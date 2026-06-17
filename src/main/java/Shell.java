@@ -28,18 +28,14 @@ public class Shell {
 
             case "exit" -> {
                 int status = 0;
-
                 if (args.size() > 1) {
                     status = Integer.parseInt(args.get(1));
                 }
-
                 System.exit(status);
             }
 
             case "echo" ->
-                    System.out.println(
-                            String.join(" ", args.subList(1, args.size()))
-                    );
+                    System.out.println(String.join(" ", args.subList(1, args.size())));
 
             case "type" -> handleType(args);
 
@@ -74,9 +70,7 @@ public class Shell {
         Optional<Path> executable = resolveCommand(name);
 
         if (executable.isPresent()) {
-            System.out.println(
-                    name + " is " + executable.get().toAbsolutePath()
-            );
+            System.out.println(name + " is " + executable.get().toAbsolutePath());
         } else {
             System.out.println(name + ": not found");
         }
@@ -93,8 +87,6 @@ public class Shell {
 
             if (target.equals("~")) {
                 target = System.getenv("HOME");
-            } else if (target.startsWith("~/")) {
-                target = System.getenv("HOME") + target.substring(1);
             }
         }
 
@@ -109,9 +101,7 @@ public class Shell {
         if (Files.isDirectory(next)) {
             currentDirectory = next.toRealPath();
         } else {
-            System.out.println(
-                    "cd: " + target + ": No such file or directory"
-            );
+            System.out.println("cd: " + target + ": No such file or directory");
         }
     }
 
@@ -146,7 +136,6 @@ public class Shell {
             throws IOException, InterruptedException {
 
         ProcessBuilder builder = new ProcessBuilder(args);
-
         builder.directory(currentDirectory.toFile());
         builder.inheritIO();
 
