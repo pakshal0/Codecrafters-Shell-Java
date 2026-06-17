@@ -363,6 +363,35 @@ private List<String> parseArguments(String line) {
         }
     }
 
+    private String runBuiltinForPipeline(List<String> args) {
+
+    String command = args.get(0);
+
+    if (command.equals("echo")) {
+        return String.join(" ", args.subList(1, args.size()));
+    }
+
+    if (command.equals("type")) {
+
+        String name = args.get(1);
+
+        if (BUILTINS.contains(name)) {
+            return name + " is a shell builtin";
+        }
+
+        Optional<Path> executable = resolveCommand(name);
+
+        if (executable.isPresent()) {
+            return name + " is " +
+                    executable.get().toAbsolutePath();
+        }
+
+        return name + ": not found";
+    }
+
+    return "";
+}
+
     private void handleCd(List<String> args) throws IOException {
 
         String target;
@@ -595,6 +624,55 @@ private void runPipeline(String line)
 
     List<String> right =
             parseArguments(parts[1].trim());
+
+    boolean leftBuiltin =
+        BUILTINS.contains(left.get(0));
+
+boolean rightBuiltin =
+        BUILTINS.contains(right.get(0));
+
+        if (leftBuiltin && rightBuiltin) {
+
+    System.out.println(
+            runBuiltinForPipeline(right)
+    );
+
+    return;
+}
+
+if (leftBuiltin) {
+
+    String output =
+            runBuiltinForPipeline(left);
+
+    ProcessBuilder pb =
+            new ProcessBuilder(right);
+
+    pb.directory(currentDirectory.toFile());
+
+    Process p = pb.start();
+
+p.getOutputStream().write(
+        (output + System.lineSeparator()).getBytes()
+);
+
+    p.getOutputStream().close();
+
+    p.getInputStream().transferTo(System.out);
+
+    p.waitFor();
+
+    return;
+}
+
+if (rightBuiltin) {
+
+    System.out.println(
+            runBuiltinForPipeline(right)
+    );
+
+    return;
+}
 
     ProcessBuilder pb1 =
             new ProcessBuilder(left);
