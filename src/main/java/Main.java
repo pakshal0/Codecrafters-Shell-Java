@@ -23,7 +23,9 @@ while (true) {
 
     shell.run(line);
 
-    shell.reapJobs();
+    if (!line.trim().equals("jobs")) {
+        shell.reapJobs();
+    }
 }
     }
 }

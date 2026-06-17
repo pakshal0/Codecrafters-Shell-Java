@@ -39,6 +39,11 @@ private static final Set<String> BUILTINS =
 
         List<String> args = parseArguments(line);
 
+        if (line.contains("|")) {
+        runPipeline(line);
+        return;
+}
+
        int redirectIndex = -1;
        int errorRedirectIndex = -1;
 
@@ -578,5 +583,41 @@ if (errorRedirectIndex != -1) {
 }
     Process process = builder.start();
     process.waitFor();
+}
+
+private void runPipeline(String line)
+        throws IOException, InterruptedException {
+
+    String[] parts = line.split("\\|", 2);
+
+    List<String> left =
+            parseArguments(parts[0].trim());
+
+    List<String> right =
+            parseArguments(parts[1].trim());
+
+    ProcessBuilder pb1 =
+            new ProcessBuilder(left);
+
+    ProcessBuilder pb2 =
+            new ProcessBuilder(right);
+
+    pb1.directory(currentDirectory.toFile());
+    pb2.directory(currentDirectory.toFile());
+
+    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+    List<Process> processes =
+            ProcessBuilder.startPipeline(
+                    List.of(pb1, pb2)
+            );
+
+    Process last =
+            processes.get(processes.size() - 1);
+
+    last.getInputStream().transferTo(System.out);
+
+    last.waitFor();
 }
 }
