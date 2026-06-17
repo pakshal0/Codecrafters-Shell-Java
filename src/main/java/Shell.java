@@ -16,6 +16,8 @@ private static final Set<String> BUILTINS =
 
     private Path currentDirectory = Paths.get("").toAbsolutePath();
 
+    private int nextJobId = 1;
+
     public void run(String line) throws IOException, InterruptedException {
 
         if (line == null || line.trim().isEmpty()) {
@@ -60,6 +62,15 @@ if (errorRedirectIndex != -1) {
         if (args.isEmpty()) {
             return;
         }
+
+        boolean background = false;
+
+if (!args.isEmpty() &&
+    args.get(args.size() - 1).equals("&")) {
+
+    background = true;
+    args.remove(args.size() - 1);
+}
 
         String command = args.get(0);
 
@@ -178,19 +189,28 @@ if (appendOutput) {
             case "jobs" -> {
 }
 
-            default -> {
-                if (resolveCommand(command).isPresent()) {
-                    runExternal(
-        args,
-        redirectIndex,
-        errorRedirectIndex,
-        appendOutput,
-        appendError
-);
-                } else {
-                    System.out.println(command + ": command not found");
-                }
-            }
+default -> {
+    if (resolveCommand(command).isPresent()) {
+
+        if (background) {
+
+            runBackground(args);
+
+        } else {
+
+            runExternal(
+                args,
+                redirectIndex,
+                errorRedirectIndex,
+                appendOutput,
+                appendError
+            );
+        }
+
+    } else {
+        System.out.println(command + ": command not found");
+    }
+}
         }
     }
 private List<String> parseArguments(String line) {
@@ -337,6 +357,26 @@ private List<String> parseArguments(String line) {
                 .filter(Files::isExecutable)
                 .findFirst();
     }
+
+    private void runBackground(List<String> args)
+        throws IOException {
+
+    ProcessBuilder builder =
+            new ProcessBuilder(args);
+
+    builder.directory(currentDirectory.toFile());
+
+    Process process = builder.start();
+
+    System.out.println(
+            "[" + nextJobId + "] " +
+            process.pid()
+    );
+
+    nextJobId++;
+}
+
+
 
 private void runExternal(
         List<String> args,
