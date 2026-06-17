@@ -71,15 +71,18 @@ private List<String> parseArguments(String line) {
     for (int i = 0; i < line.length(); i++) {
         char c = line.charAt(i);
 
+
         if (c == '\'' && !inDoubleQuotes) {
             inSingleQuotes = !inSingleQuotes;
             continue;
         }
 
+
         if (c == '"' && !inSingleQuotes) {
             inDoubleQuotes = !inDoubleQuotes;
             continue;
         }
+
 
         if (c == '\\' && inDoubleQuotes) {
             if (i + 1 < line.length()) {
@@ -89,14 +92,13 @@ private List<String> parseArguments(String line) {
                     current.append(next);
                     i++;
                     continue;
-                } else {
-                    current.append('\\');
-                    continue;
                 }
+
+                current.append('\\');
+                continue;
             }
         }
 
-        
         if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
             if (i + 1 < line.length()) {
                 current.append(line.charAt(i + 1));
