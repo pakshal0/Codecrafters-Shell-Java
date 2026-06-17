@@ -11,8 +11,8 @@ import java.util.Set;
 
 public class Shell {
 
-    private static final Set<String> BUILTINS =
-            Set.of("echo", "exit", "type", "pwd", "cd");
+private static final Set<String> BUILTINS =
+        Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
     private Path currentDirectory = Paths.get("").toAbsolutePath();
 
@@ -174,6 +174,9 @@ if (appendOutput) {
 }
 
             case "cd" -> handleCd(args);
+
+            case "jobs" -> {
+}
 
             default -> {
                 if (resolveCommand(command).isPresent()) {
