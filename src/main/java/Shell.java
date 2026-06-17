@@ -199,20 +199,33 @@ if (appendOutput) {
 }
 
             case "cd" -> handleCd(args);
-
 case "jobs" -> {
 
-    for (Job job : jobs) {
+    int size = jobs.size();
 
-        if (job.process.isAlive()) {
+    for (int i = 0; i < size; i++) {
 
-            System.out.printf(
-                    "[%d]+  %-24s%s%n",
-                    job.jobId,
-                    "Running",
-                    job.command
-            );
+        Job job = jobs.get(i);
+
+        if (!job.process.isAlive()) {
+            continue;
         }
+
+        char marker = ' ';
+
+        if (i == size - 1) {
+            marker = '+';
+        } else if (i == size - 2) {
+            marker = '-';
+        }
+
+        System.out.printf(
+                "[%d]%c  %-24s%s%n",
+                job.jobId,
+                marker,
+                "Running",
+                job.command
+        );
     }
 }
 
