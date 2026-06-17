@@ -29,8 +29,6 @@ private static final Set<String> BUILTINS =
 
     private Path currentDirectory = Paths.get("").toAbsolutePath();
 
-    private int nextJobId = 1;
-
     private final List<Job> jobs = new ArrayList<>();
 
     public void run(String line) throws IOException, InterruptedException {
@@ -469,20 +467,39 @@ private void runBackground(List<String> args)
     String commandLine =
             String.join(" ", args) + " &";
 
-    jobs.add(
-            new Job(
-                    nextJobId,
-                    process,
-                    commandLine
-            )
-    );
+int jobId = 1;
 
-    System.out.println(
-            "[" + nextJobId + "] " +
-            process.pid()
-    );
+while (true) {
 
-    nextJobId++;
+    boolean used = false;
+
+    for (Job job : jobs) {
+
+        if (job.jobId == jobId) {
+            used = true;
+            break;
+        }
+    }
+
+    if (!used) {
+        break;
+    }
+
+    jobId++;
+}
+
+jobs.add(
+    new Job(
+        jobId,
+        process,
+        commandLine
+    )
+);
+
+System.out.println(
+    "[" + jobId + "] " +
+    process.pid()
+);
 }
 
 
