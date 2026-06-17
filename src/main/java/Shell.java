@@ -202,7 +202,7 @@ if (appendOutput) {
             case "cd" -> handleCd(args);
 case "jobs" -> {
 
-    reapJobs();
+    List<Job> toRemove = new ArrayList<>();
 
     int size = jobs.size();
 
@@ -218,14 +218,34 @@ case "jobs" -> {
             marker = '-';
         }
 
-        System.out.printf(
-                "[%d]%c  %-24s%s%n",
-                job.jobId,
-                marker,
-                "Running",
-                job.command
-        );
+        if (job.process.isAlive()) {
+
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobId,
+                    marker,
+                    "Running",
+                    job.command
+            );
+
+        } else {
+
+            String commandWithoutAmp =
+                    job.command.replace(" &", "");
+
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobId,
+                    marker,
+                    "Done",
+                    commandWithoutAmp
+            );
+
+            toRemove.add(job);
+        }
     }
+
+    jobs.removeAll(toRemove);
 }
 default -> {
     if (resolveCommand(command).isPresent()) {
