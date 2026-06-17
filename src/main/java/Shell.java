@@ -1,3 +1,4 @@
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +24,15 @@ public class Shell {
 
         List<String> args = parseArguments(line);
 
+        int redirectIndex = -1;
+
+        for (int i = 0; i < args.size(); i++) {
+        if (args.get(i).equals(">") || args.get(i).equals("1>")) {
+        redirectIndex = i;
+        break;
+    }
+}
+
         if (args.isEmpty()) {
             return;
         }
@@ -41,19 +51,72 @@ public class Shell {
                 System.exit(status);
             }
 
-            case "echo" ->
-                    System.out.println(String.join(" ", args.subList(1, args.size())));
+            case "echo" -> {
+          String output = String.join(
+            " ",
+            args.subList(
+                    1,
+                    redirectIndex == -1 ? args.size() : redirectIndex
+            )
+    );
 
-            case "type" -> handleType(args);
+             if (redirectIndex != -1) {
+             Files.writeString(
+                Paths.get(args.get(redirectIndex + 1)),
+                output + System.lineSeparator()
+        );
+    } else {
+        System.out.println(output);
+    }
+}
 
-            case "pwd" ->
-                    System.out.println(currentDirectory);
+            case "type" -> {
+    if (redirectIndex != -1) {
+
+        String name = args.get(1);
+        String output;
+
+        if (BUILTINS.contains(name)) {
+            output = name + " is a shell builtin";
+        } else {
+            Optional<Path> executable = resolveCommand(name);
+
+            if (executable.isPresent()) {
+                output = name + " is " +
+                        executable.get().toAbsolutePath();
+            } else {
+                output = name + ": not found";
+            }
+        }
+
+        Files.writeString(
+                Paths.get(args.get(redirectIndex + 1)),
+                output + System.lineSeparator()
+        );
+
+    } else {
+        handleType(args);
+    }
+}
+
+            case "pwd" -> {
+    String output = currentDirectory.toString();
+
+    if (redirectIndex != -1) {
+        Files.writeString(
+                Paths.get(args.get(redirectIndex + 1)),
+                output + System.lineSeparator()
+        );
+    } else {
+        System.out.println(output);
+    }
+}
 
             case "cd" -> handleCd(args);
 
             default -> {
                 if (resolveCommand(command).isPresent()) {
-                    runExternal(args);
+                    runExternal(args, redirectIndex);
                 } else {
                     System.out.println(command + ": command not found");
                 }
@@ -61,6 +124,7 @@ public class Shell {
         }
     }
 private List<String> parseArguments(String line) {
+    
     List<String> args = new ArrayList<>();
 
     StringBuilder current = new StringBuilder();
@@ -204,15 +268,36 @@ private List<String> parseArguments(String line) {
                 .findFirst();
     }
 
-    private void runExternal(List<String> args)
-            throws IOException, InterruptedException {
+    private void runExternal(
+        List<String> args,
+        int redirectIndex
+) throws IOException, InterruptedException {
 
-        ProcessBuilder builder = new ProcessBuilder(args);
+    List<String> commandArgs =
+            redirectIndex == -1
+                    ? args
+                    : args.subList(0, redirectIndex);
 
-        builder.directory(currentDirectory.toFile());
+    ProcessBuilder builder =
+            new ProcessBuilder(commandArgs);
+
+    builder.directory(currentDirectory.toFile());
+
+    if (redirectIndex != -1) {
+
+        builder.redirectOutput(
+                new File(args.get(redirectIndex + 1))
+        );
+
+        builder.redirectError(
+                ProcessBuilder.Redirect.INHERIT
+        );
+
+    } else {
         builder.inheritIO();
-
-        Process process = builder.start();
-        process.waitFor();
     }
+
+    Process process = builder.start();
+    process.waitFor();
+}
 }
