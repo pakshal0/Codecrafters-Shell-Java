@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,11 @@ public class Shell {
             return;
         }
 
-        List<String> args = Arrays.asList(line.trim().split("\\s+"));
+        List<String> args = parseArguments(line);
+
+        if (args.isEmpty()) {
+            return;
+        }
 
         String command = args.get(0);
 
@@ -28,9 +33,11 @@ public class Shell {
 
             case "exit" -> {
                 int status = 0;
+
                 if (args.size() > 1) {
                     status = Integer.parseInt(args.get(1));
                 }
+
                 System.exit(status);
             }
 
@@ -52,6 +59,34 @@ public class Shell {
                 }
             }
         }
+    }
+
+    private List<String> parseArguments(String line) {
+        List<String> args = new ArrayList<>();
+
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+            } else if (Character.isWhitespace(c) && !inSingleQuotes) {
+                if (current.length() > 0) {
+                    args.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            args.add(current.toString());
+        }
+
+        return args;
     }
 
     private void handleType(List<String> args) {
@@ -136,6 +171,7 @@ public class Shell {
             throws IOException, InterruptedException {
 
         ProcessBuilder builder = new ProcessBuilder(args);
+
         builder.directory(currentDirectory.toFile());
         builder.inheritIO();
 
