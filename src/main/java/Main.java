@@ -8,17 +8,22 @@ public class Main {
         BufferedReader reader =
                 new BufferedReader(new InputStreamReader(System.in));
 
-        while (true) {
-            System.out.print("$ ");
-            System.out.flush();
+while (true) {
 
-            String line = reader.readLine();
+    shell.reapJobs();
 
-            if (line == null) {
-                break;
-            }
+    System.out.print("$ ");
+    System.out.flush();
 
-            shell.run(line);
-        }
+    String line = reader.readLine();
+
+    if (line == null) {
+        break;
+    }
+
+    shell.run(line);
+
+    shell.reapJobs();
+}
     }
 }

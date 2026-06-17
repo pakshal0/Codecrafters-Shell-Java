@@ -202,7 +202,7 @@ if (appendOutput) {
             case "cd" -> handleCd(args);
 case "jobs" -> {
 
-    List<Job> toRemove = new ArrayList<>();
+    reapJobs();
 
     int size = jobs.size();
 
@@ -218,34 +218,14 @@ case "jobs" -> {
             marker = '-';
         }
 
-        if (job.process.isAlive()) {
-
-            System.out.printf(
-                    "[%d]%c  %-24s%s%n",
-                    job.jobId,
-                    marker,
-                    "Running",
-                    job.command
-            );
-
-        } else {
-
-            String commandWithoutAmp =
-                    job.command.replace(" &", "");
-
-            System.out.printf(
-                    "[%d]%c  %-24s%s%n",
-                    job.jobId,
-                    marker,
-                    "Done",
-                    commandWithoutAmp
-            );
-
-            toRemove.add(job);
-        }
+        System.out.printf(
+                "[%d]%c  %-24s%s%n",
+                job.jobId,
+                marker,
+                "Running",
+                job.command
+        );
     }
-
-    jobs.removeAll(toRemove);
 }
 default -> {
     if (resolveCommand(command).isPresent()) {
@@ -388,6 +368,45 @@ private List<String> parseArguments(String line) {
             System.out.println("cd: " + target + ": No such file or directory");
         }
     }
+
+    public void reapJobs() {
+
+    List<Job> toRemove = new ArrayList<>();
+
+    int size = jobs.size();
+
+    for (int i = 0; i < size; i++) {
+
+        Job job = jobs.get(i);
+
+        if (job.process.isAlive()) {
+            continue;
+        }
+
+        char marker = ' ';
+
+        if (i == size - 1) {
+            marker = '+';
+        } else if (i == size - 2) {
+            marker = '-';
+        }
+
+        String commandWithoutAmp =
+                job.command.replace(" &", "");
+
+        System.out.printf(
+                "[%d]%c  %-24s%s%n",
+                job.jobId,
+                marker,
+                "Done",
+                commandWithoutAmp
+        );
+
+        toRemove.add(job);
+    }
+
+    jobs.removeAll(toRemove);
+}
 
     private Optional<Path> resolveCommand(String command) {
 
