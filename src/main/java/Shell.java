@@ -61,47 +61,55 @@ public class Shell {
         }
     }
 
-    private List<String> parseArguments(String line) {
-        List<String> args = new ArrayList<>();
+   private List<String> parseArguments(String line) {
+    List<String> args = new ArrayList<>();
 
-        StringBuilder current = new StringBuilder();
+    StringBuilder current = new StringBuilder();
 
-        boolean inSingleQuotes = false;
-        boolean inDoubleQuotes = false;
+    boolean inSingleQuotes = false;
+    boolean inDoubleQuotes = false;
 
-        for (int i = 0; i < line.length(); i++) {
-            char c = line.charAt(i);
+    for (int i = 0; i < line.length(); i++) {
+        char c = line.charAt(i);
 
-            if (c == '\'' && !inDoubleQuotes) {
-                inSingleQuotes = !inSingleQuotes;
-                continue;
-            }
-
-            if (c == '"' && !inSingleQuotes) {
-                inDoubleQuotes = !inDoubleQuotes;
-                continue;
-            }
-
-            if (Character.isWhitespace(c)
-                    && !inSingleQuotes
-                    && !inDoubleQuotes) {
-
-                if (current.length() > 0) {
-                    args.add(current.toString());
-                    current.setLength(0);
-                }
-            } else {
-                current.append(c);
-            }
+        if (c == '\'' && !inDoubleQuotes) {
+            inSingleQuotes = !inSingleQuotes;
+            continue;
         }
 
-        if (current.length() > 0) {
-            args.add(current.toString());
+        if (c == '"' && !inSingleQuotes) {
+            inDoubleQuotes = !inDoubleQuotes;
+            continue;
         }
 
-        return args;
+        // NEW: backslash outside quotes
+        if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+            if (i + 1 < line.length()) {
+                current.append(line.charAt(i + 1));
+                i++;
+            }
+            continue;
+        }
+
+        if (Character.isWhitespace(c)
+                && !inSingleQuotes
+                && !inDoubleQuotes) {
+
+            if (current.length() > 0) {
+                args.add(current.toString());
+                current.setLength(0);
+            }
+        } else {
+            current.append(c);
+        }
     }
 
+    if (current.length() > 0) {
+        args.add(current.toString());
+    }
+
+    return args;
+}
     private void handleType(List<String> args) {
 
         if (args.size() < 2) {
