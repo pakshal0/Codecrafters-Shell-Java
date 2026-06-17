@@ -29,8 +29,10 @@ public class Shell {
 
        for (int i = 0; i < args.size(); i++) {
 
-        if (args.get(i).equals(">") ||
-        args.get(i).equals("1>")) {
+if (args.get(i).equals(">") ||
+    args.get(i).equals("1>") ||
+    args.get(i).equals(">>") ||
+    args.get(i).equals("1>>")) { 
 
         redirectIndex = i;
     }
@@ -38,6 +40,13 @@ public class Shell {
     if (args.get(i).equals("2>")) {
         errorRedirectIndex = i;
     }
+}
+        boolean appendOutput = false;
+
+if (redirectIndex != -1) {
+    appendOutput =
+            args.get(redirectIndex).equals(">>") ||
+            args.get(redirectIndex).equals("1>>");
 }
 
         if (args.isEmpty()) {
@@ -73,22 +82,32 @@ String output = String.join(
         " ",
         args.subList(1, endIndex)
 );
-
 if (errorRedirectIndex != -1) {
     Files.writeString(
             Paths.get(args.get(errorRedirectIndex + 1)),
             ""
     );
 }
-
 if (redirectIndex != -1) {
+if (appendOutput) {
+
+    Files.writeString(
+            Paths.get(args.get(redirectIndex + 1)),
+            output + System.lineSeparator(),
+            java.nio.file.StandardOpenOption.CREATE,
+            java.nio.file.StandardOpenOption.APPEND
+    );
+
+} else {
+
     Files.writeString(
             Paths.get(args.get(redirectIndex + 1)),
             output + System.lineSeparator()
     );
-} else {
-    System.out.println(output);
 }
+    } else {
+        System.out.println(output);
+    }
 }
 
             case "type" -> {
@@ -137,7 +156,12 @@ if (redirectIndex != -1) {
 
             default -> {
                 if (resolveCommand(command).isPresent()) {
-                    runExternal(args,redirectIndex,errorRedirectIndex);
+                    runExternal(
+        args,
+        redirectIndex,
+        errorRedirectIndex,
+        appendOutput
+);
                 } else {
                     System.out.println(command + ": command not found");
                 }
@@ -292,7 +316,8 @@ private List<String> parseArguments(String line) {
 private void runExternal(
         List<String> args,
         int redirectIndex,
-        int errorRedirectIndex
+        int errorRedirectIndex,
+        boolean appendOutput
 ) throws IOException, InterruptedException {
 
 int cutIndex = args.size();
@@ -314,10 +339,24 @@ List<String> commandArgs =
     builder.directory(currentDirectory.toFile());
 
 if (redirectIndex != -1) {
-    builder.redirectOutput(
-            new File(args.get(redirectIndex + 1))
-    );
-} else {
+
+    if (appendOutput) {
+
+        builder.redirectOutput(
+                ProcessBuilder.Redirect.appendTo(
+                        new File(args.get(redirectIndex + 1))
+                )
+        );
+
+    } else {
+
+        builder.redirectOutput(
+                new File(args.get(redirectIndex + 1))
+        );
+    }
+}
+
+if (redirectIndex == -1) {
     builder.redirectOutput(
             ProcessBuilder.Redirect.INHERIT
     );
