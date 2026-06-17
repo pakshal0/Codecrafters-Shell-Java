@@ -11,10 +11,11 @@ import java.util.Set;
 
 public class Shell {
 
-    private static class Job {
+private static class Job {
     int jobId;
     Process process;
     String command;
+    boolean done = false;
 
     Job(int jobId, Process process, String command) {
         this.jobId = jobId;
@@ -201,15 +202,13 @@ if (appendOutput) {
             case "cd" -> handleCd(args);
 case "jobs" -> {
 
+    List<Job> toRemove = new ArrayList<>();
+
     int size = jobs.size();
 
     for (int i = 0; i < size; i++) {
 
         Job job = jobs.get(i);
-
-        if (!job.process.isAlive()) {
-            continue;
-        }
 
         char marker = ' ';
 
@@ -219,16 +218,35 @@ case "jobs" -> {
             marker = '-';
         }
 
-        System.out.printf(
-                "[%d]%c  %-24s%s%n",
-                job.jobId,
-                marker,
-                "Running",
-                job.command
-        );
-    }
-}
+        if (job.process.isAlive()) {
 
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobId,
+                    marker,
+                    "Running",
+                    job.command
+            );
+
+        } else {
+
+            String commandWithoutAmp =
+                    job.command.replace(" &", "");
+
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobId,
+                    marker,
+                    "Done",
+                    commandWithoutAmp
+            );
+
+            toRemove.add(job);
+        }
+    }
+
+    jobs.removeAll(toRemove);
+}
 default -> {
     if (resolveCommand(command).isPresent()) {
 
