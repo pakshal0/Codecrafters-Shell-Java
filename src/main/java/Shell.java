@@ -37,9 +37,10 @@ if (args.get(i).equals(">") ||
         redirectIndex = i;
     }
 
-    if (args.get(i).equals("2>")) {
-        errorRedirectIndex = i;
-    }
+    if (args.get(i).equals("2>") ||
+    args.get(i).equals("2>>")) {
+    errorRedirectIndex = i;
+}
 }
         boolean appendOutput = false;
 
@@ -47,6 +48,13 @@ if (redirectIndex != -1) {
     appendOutput =
             args.get(redirectIndex).equals(">>") ||
             args.get(redirectIndex).equals("1>>");
+}
+
+boolean appendError = false;
+
+if (errorRedirectIndex != -1) {
+    appendError =
+            args.get(errorRedirectIndex).equals("2>>");
 }
 
         if (args.isEmpty()) {
@@ -83,10 +91,23 @@ String output = String.join(
         args.subList(1, endIndex)
 );
 if (errorRedirectIndex != -1) {
-    Files.writeString(
-            Paths.get(args.get(errorRedirectIndex + 1)),
-            ""
-    );
+
+    if (appendError) {
+
+        Files.writeString(
+                Paths.get(args.get(errorRedirectIndex + 1)),
+                "",
+                java.nio.file.StandardOpenOption.CREATE,
+                java.nio.file.StandardOpenOption.APPEND
+        );
+
+    } else {
+
+        Files.writeString(
+                Paths.get(args.get(errorRedirectIndex + 1)),
+                ""
+        );
+    }
 }
 if (redirectIndex != -1) {
 if (appendOutput) {
@@ -160,7 +181,8 @@ if (appendOutput) {
         args,
         redirectIndex,
         errorRedirectIndex,
-        appendOutput
+        appendOutput,
+        appendError
 );
                 } else {
                     System.out.println(command + ": command not found");
@@ -317,7 +339,8 @@ private void runExternal(
         List<String> args,
         int redirectIndex,
         int errorRedirectIndex,
-        boolean appendOutput
+        boolean appendOutput,
+        boolean appendError
 ) throws IOException, InterruptedException {
 
 int cutIndex = args.size();
@@ -363,10 +386,24 @@ if (redirectIndex == -1) {
 }
 
 if (errorRedirectIndex != -1) {
-    builder.redirectError(
-            new File(args.get(errorRedirectIndex + 1))
-    );
+
+    if (appendError) {
+
+        builder.redirectError(
+                ProcessBuilder.Redirect.appendTo(
+                        new File(args.get(errorRedirectIndex + 1))
+                )
+        );
+
+    } else {
+
+        builder.redirectError(
+                new File(args.get(errorRedirectIndex + 1))
+        );
+    }
+
 } else {
+
     builder.redirectError(
             ProcessBuilder.Redirect.INHERIT
     );
